@@ -1,1 +1,7 @@
-admin_source_ip = "1.2.3.4/32"
+admin_source_ip        = "1.2.3.4/32"
+windows_admin_password = "CambiaEsto-Por-Algo-Seguro-1!"
+
+# Opcionales (ya tienen valor por defecto en variables.tf):
+# location        = "northcentralus"
+# vm_size_linux   = "Standard_B2ats_v2"
+# vm_size_windows = "Standard_D2s_v3"

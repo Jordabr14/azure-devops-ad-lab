@@ -41,10 +41,10 @@ variable "ssh_public_key_path" {
 
 variable "vm_size_linux" {
   type    = string
-  default = "Standard_B1s"
+  default = "Standard_B2ats_v2"
 }
 
 variable "vm_size_windows" {
   type    = string
-  default = "Standard_B2s"
+  default = "Standard_D2s_v3"
 }
