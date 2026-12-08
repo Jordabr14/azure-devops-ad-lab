@@ -70,6 +70,30 @@ resource "azurerm_network_security_group" "ad" {
     source_address_prefix      = var.admin_source_ip
     destination_address_prefix = "*"
   }
+
+  security_rule {
+    name                       = "allow-ldap-from-web"
+    priority                   = 110
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "389"
+    source_address_prefix      = azurerm_subnet.web.address_prefixes[0]
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
+    name                       = "allow-ldaps-from-web"
+    priority                   = 120
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "636"
+    source_address_prefix      = azurerm_subnet.web.address_prefixes[0]
+    destination_address_prefix = "*"
+  }
 }
 
 resource "azurerm_subnet_network_security_group_association" "web" {
