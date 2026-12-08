@@ -97,3 +97,37 @@ Con las tres VMs encendidas el gasto es de alrededor de 0.25 USD por hora (valor
 - **Tallas:** `Standard_B2ats_v2` para web (x64, 1 GB) y `Standard_D2s_v3` para AD (8 GB, acepta la imagen Gen1 que pide el enunciado).
 - **Estado inconsistente:** un fallo de la API de Azure dejó una IP pública creada pero no registrada en el estado. Se resolvió con `terraform import`.
 - **Tráfico interno:** la regla por defecto `AllowVnetInBound` deja pasar todo entre subredes. Se restringirá con reglas explícitas al configurar Active Directory.
+
+## Semana 2 - Active Directory
+
+### Qué se hizo
+- `lab-ad` (Windows Server 2016) es controlador de dominio de `lab.internal` (NetBIOS `LAB`) con DNS integrado.
+- OU `LabUsers` con los usuarios `ana`, `luis` y `maria`.
+- Reglas NSG en `network.tf`: `allow-ldap-from-web` (389) y `allow-ldaps-from-web` (636), solo desde la subred web (`10.0.1.0/24`).
+
+### Scripts (`scripts/`)
+| Script | Qué hace |
+|---|---|
+| `start-session.sh` | Valida la sesión de Azure, exporta `ARM_SUBSCRIPTION_ID` y actualiza `admin_source_ip`. Se usa con `source`. |
+| `ad-setup-1.ps1` | Instala el rol AD DS y crea el dominio. El servidor se reinicia al terminar. |
+| `ad-setup-2.ps1` | Crea la OU `LabUsers` y los usuarios. Ejecutar después del reinicio. |
+
+`Read-Host` pide las contraseñas al ejecutar; no están en el repositorio.
+
+### Cómo recrear el laboratorio
+1. `source scripts/start-session.sh`, luego `terraform apply` en `terraform/`.
+2. RDP a `lab-ad` con `.\labadmin`. Ejecutar `ad-setup-1.ps1` (en dos bloques) y esperar el reinicio.
+3. Reconectar con `LAB\labadmin` y ejecutar `ad-setup-2.ps1`.
+4. `terraform destroy` al terminar: borra también el dominio, los scripts lo recrean.
+
+### Prueba LDAP desde web-1
+```bash
+ssh -i ~/.ssh/azure_lab azureuser@<web_public_ip>
+ldapwhoami -x -H ldap://10.0.2.10 -D "ana@lab.internal" -W
+```
+- Contraseña correcta: responde `u:LAB\ana`.
+- Contraseña incorrecta: `Invalid credentials (49)`.
+- `ldapsearch -b "OU=LabUsers,DC=lab,DC=internal"` lista los tres usuarios.
+
+### Pendiente
+- LDAPS (636): el AD aún no tiene certificado, por eso solo se probó el 389.
