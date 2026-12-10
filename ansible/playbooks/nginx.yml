@@ -1,0 +1,22 @@
+---
+- name: Instalar NGINX en los servidores web
+  hosts: web
+  become: true
+  tasks:
+    - name: Instalar NGINX
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Asegurar que NGINX corre y arranca con el sistema
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Pagina de inicio que muestra en que servidor estamos
+      ansible.builtin.copy:
+        content: "<h1>Servidor {{ inventory_hostname }}</h1>\n"
+        dest: /var/www/html/index.html
+        mode: "0644"
