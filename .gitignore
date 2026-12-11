@@ -20,3 +20,6 @@ __pycache__/
 .venv/
 .vscode/
 tfplan
+ansible/inventory.ini
+.venv/
+__pycache__/
