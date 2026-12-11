@@ -1,0 +1,76 @@
+---
+- name: Desplegar la app de login (Flask + gunicorn)
+  hosts: web
+  become: true
+  vars:
+    app_dir: /opt/webapp-ad
+    ad_host: "10.0.2.10"
+    ad_domain: lab.internal
+
+  tasks:
+    - name: Instalar Python y venv
+      ansible.builtin.apt:
+        name:
+          - python3-venv
+          - python3-pip
+        state: present
+        update_cache: true
+
+    - name: Crear la carpeta de la app
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copiar la app y sus dependencias
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../webapp-ad/{{ item }}"
+        dest: "{{ app_dir }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - app.py
+        - requirements.txt
+      notify: Reiniciar app
+
+    - name: Instalar dependencias en un entorno virtual
+      ansible.builtin.pip:
+        requirements: "{{ app_dir }}/requirements.txt"
+        virtualenv: "{{ app_dir }}/venv"
+        virtualenv_command: python3 -m venv
+      notify: Reiniciar app
+
+    - name: Crear el servicio systemd
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/webapp-ad.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Webapp login AD (gunicorn)
+          After=network.target
+
+          [Service]
+          User=www-data
+          Group=www-data
+          WorkingDirectory={{ app_dir }}
+          Environment=AD_HOST={{ ad_host }}
+          Environment=AD_DOMAIN={{ ad_domain }}
+          ExecStart={{ app_dir }}/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 app:app
+          Restart=always
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Reiniciar app
+
+    - name: Arrancar y habilitar el servicio
+      ansible.builtin.systemd:
+        name: webapp-ad
+        state: started
+        enabled: true
+        daemon_reload: true
+
+  handlers:
+    - name: Reiniciar app
+      ansible.builtin.systemd:
+        name: webapp-ad
+        state: restarted
+        daemon_reload: true
