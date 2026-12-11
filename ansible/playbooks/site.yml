@@ -1,0 +1,4 @@
+---
+- import_playbook: nginx.yml
+- import_playbook: webapp.yml
+- import_playbook: proxy.yml
